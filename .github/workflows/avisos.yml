@@ -1,0 +1,28 @@
+name: Avisos do Mural
+# Chama o servidor do Mural de Ideias a cada 5 minutos para mandar as notificacoes da agenda que ja sao devidas.
+# Nao guarda nenhum dado: o servidor so manda o que ja passou da hora (e nunca manda duas vezes).
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Pedir ao servidor os avisos devidos
+        run: curl -fsS --retry 2 --max-time 50 https://mural-de-ideias-theta.vercel.app/api/avisos
+  manter:
+    # o GitHub desliga agendamentos de repositorios sem atividade por 60 dias; uma vez por mes, um commit vazio evita isso
+    if: github.event.schedule == '0 12 1 * *'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Manter o agendamento ativo"
+          git push
